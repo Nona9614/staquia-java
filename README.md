@@ -154,7 +154,7 @@ Ready to use systems, no parameters to choose. `Staquia.ascii()` and the other s
 
 | Preset | Characters | Base | Start | Pick it when |
 | --- | --- | --- | --- | --- |
-| `Staquia.ascii()` | `!` + printable ASCII from `#` to `~` without `"`, `'`, `\` and `` ` `` | 90 | `PPPPP!` | you want plain ASCII: the most compact per byte, nothing to escape in JSON, SQL or logs |
+| `Staquia.ascii()` | `!` + printable ASCII from `#` to `~` without `'`, `\` and `` ` `` | 90 | `PPPPP!` | you want plain ASCII: the most compact per byte, nothing to escape in JSON, SQL or logs |
 | `Staquia.urlSafe()` | `-`, `0`-`9`, `A`-`Z`, `_`, `a`-`z` | 64 | `VVVVV-` | positions go in URLs, file names or HTML ids |
 | `Staquia.base36()` | `0`-`9`, `a`-`z` | 36 | `iiiii0` | the column is case insensitive (SQL Server's and MySQL's defaults, spreadsheets) or keys must be alphanumeric |
 | `Staquia.alphabet()` | `!` + `a`-`z` | 27 | `mmmmm!` | you want to read them in logs and docs (every example here uses it) |
@@ -187,7 +187,7 @@ var forged = system.forge("xy");
 System.out.println(forged.isOk() ? forged.value().toString() : forged.error().message()); // xy!!!!
 ```
 
-A `Position` is an immutable value: its digits and the meaning of them (the characters of its system and `ln`), with no reference to the system, so it can be compared (`compareTo`, `isBefore`, `isAfter`, `equals`), hashed and shared freely. `toString()` is the value to store and `length()` its length. `position.n()`, `position.z()` and `position.digits()` give its digits, and `system.fromDigits(digits)` creates a position back from them.
+A `Position` is an immutable value: its digits and the meaning of them (the characters of its system and `ln`), with no reference to the system, so it can be compared (`compareTo`, `isBefore`, `isAfter`, `equals`), hashed and shared freely. `toString()` is the value to store and `length()` its length. A position never equals a string (`position.equals("mmmmm")` is just `false`): compare `position.toString().equals("mmmmm")`. `position.n()`, `position.z()` and `position.digits()` give its digits, and `system.fromDigits(digits)` creates a position back from them.
 
 ## Results and errors
 
@@ -296,6 +296,8 @@ CREATE TABLE tasks (
 `varchar(25)` holds every position of the presets. Check the collation once when you create the table: `SELECT collation_name FROM information_schema.columns WHERE table_name = 'tasks' AND column_name = 'position'` must name a binary collation (empty means the database default, which is rarely binary). A wrong collation fails late, at the first position with a `!`: loading the rows returns a `LexicalError.Kind.NOT_ORDERED` error that shows both positions. `load(rows, true)` would hide it and rewrite positions on every load, so fix the collation instead.
 
 Only PostgreSQL can defer the unique check to the end of the transaction. SQLite (drop `COLLATE` and `DEFERRABLE`, keep a plain `UNIQUE (list_id, position)`), MySQL and SQL Server check it row by row or statement by statement, so a `repair` or `rebalance` saved row by row can fail: a new position may still belong to a row saved a moment later. Save those rows in two steps in the same transaction: first `UPDATE tasks SET position = CONCAT(' ', id) WHERE id IN (...)`, then the new positions.
+
+Two users who move items into the same gap at the same time can get the same position (noise makes it rare). The unique constraint rejects the second write: roll back, read the rows again and repeat the move with the new neighbors.
 
 Read the rows `ORDER BY position` into a list with `load(rows)` (a Spring Data `findByListIdOrderByPositionAsc` gives them), and save only the rows each operation returns. A new row has no id until the `INSERT`, so take its position first, `list.tail()` for the end or `list.head()` for the top, and let the database give the id: `INSERT INTO tasks (list_id, title, position) VALUES (...) RETURNING id`. The [Database chapter](https://nona9614.github.io/staquia/#view=database&lang=java) has the tables for SQLite, MySQL and SQL Server, the ORM recipes and how to migrate an integer order column.
 <!-- stq:end database -->

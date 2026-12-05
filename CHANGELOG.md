@@ -11,6 +11,7 @@ Select a version below to view the changelog history:
 - `list.loadUntrusted(values)`, the same as `load(values, true)`. The javadoc of `move` says either neighbor may be `null`.
 - README: the quick start is one class with `main` that runs as pasted and prints the list; the shared database section and package table.
 - The not-ordered error of `load` names the two positions as they were received, and tells first to check that the database compares positions byte by byte (Postgres: `COLLATE "C"`): rows read with `ORDER BY position` come out of order with a wrong collation, and `load(values, true)` would hide that. Before, it only suggested loading untrusted.
+- README: the retry when two users move into the same gap (roll back, read again, move again); a position never equals a string, compare `toString()`; the ASCII preset row no longer lists `"`, which is below `#` anyway.
 
 ## V0.1.0
 
