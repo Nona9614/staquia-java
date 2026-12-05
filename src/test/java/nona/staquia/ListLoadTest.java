@@ -58,6 +58,15 @@ class ListLoadTest {
     }
 
     @Test
+    @DisplayName("load_untrusted: Should be load(values, true)")
+    void loadUntrusted() {
+        var items = create(1);
+        var rows = values(new Value(7, "cccc"), new Value(8, "aaaa"));
+        assertTrue(items.loadUntrusted(rows).isOk());
+        assertLinks(items, 8, 7);
+    }
+
+    @Test
     @DisplayName("lexical_list_set_trusted_equal: Should reject equal positions when trusted")
     void trustedEqual() {
         var items = create(1);

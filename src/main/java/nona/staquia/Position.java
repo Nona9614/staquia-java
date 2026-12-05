@@ -2,6 +2,7 @@ package nona.staquia;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * A position: {@code N} (a fixed number of digits) followed by {@code Z} (one digit or more), the string an item stores
@@ -118,5 +119,10 @@ public final class Position implements Comparable<Position> {
     @Override
     public int hashCode() {
         return Ordinal.hash(this);
+    }
+
+    /** {@return the position, checked not to be {@code null}: the argument check of every method that takes one} */
+    static Position required(Position position) {
+        return Objects.requireNonNull(position, "position");
     }
 }

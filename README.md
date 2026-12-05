@@ -13,7 +13,7 @@ Short lexicographic positions for ordered lists: moving an item writes one row.
 
 - Zero dependencies, Java 17 or later (Spring Boot 3+, Jakarta EE 10, Android with desugaring), a module (`nona.staquia`) and javadoc for every public type.
 - Nothing throws for a failed operation: every one returns a `Result` you check, with the error as a record you can match.
-- The same positions as the JavaScript, Rust, Python and C# libraries, checked with more than 50,000 recorded operations.
+- The same positions in all seven languages, checked with more than 50,000 recorded operations.
 
 Staquia is a configurable, zero dependency, lexicographic **position** algorithm. It solves the reinsertion and sorting problem of long lists: every item stores a short string position, and sorting those strings gives the order of the list.
 
@@ -21,7 +21,19 @@ When an item is moved, only **its own** position changes, the surrounding items 
 
 To have a full detailed explanation you can go to the [documentation site](https://nona9614.github.io/staquia/#view=get-started&lang=java) (how positions work, using them in a database, error handling), and every type and method is in the [API reference](https://nona9614.github.io/staquia-java/).
 
-This package is the Java version of the [staquia](https://github.com/Nona9614/staquia-js) JavaScript library (0.8.0), the [Rust crate](https://github.com/Nona9614/staquia-rust) (0.4.0), the [Python package](https://github.com/Nona9614/staquia-python) (0.1.1) and the [.NET library](https://github.com/Nona9614/staquia-csharp) (0.2.0). For the same system and operations all of them create **the same positions**, so a Spring server can read and write the positions stored by a JavaScript app. The tests of the repository replay more than 50,000 operations recorded with the JavaScript library and assert the same strings.
+<!-- stq:begin libraries -->
+This library is the Java version of Staquia, which exists in seven languages. For the same system and operations all of them create **the same positions**, so a Spring server can read and write the positions stored by a JavaScript app. The tests of the repository replay more than 50,000 operations recorded with the JavaScript library and assert the same strings.
+
+| Language | Package | Version |
+| -------- | ------- | ------- |
+| JavaScript | [staquia on npm](https://www.npmjs.com/package/staquia) | 0.8.0 |
+| Rust | [staquia on crates.io](https://crates.io/crates/staquia) | 0.4.0 |
+| Python | [staquia on PyPI](https://pypi.org/project/staquia/) | 0.1.1 |
+| C# | [Staquia on NuGet](https://www.nuget.org/packages/Staquia) | 0.2.0 |
+| Java (this one) | [io.github.nona9614:staquia on Maven Central](https://central.sonatype.com/artifact/io.github.nona9614/staquia) | 0.1.0 |
+| Swift | [staquia-swift (Swift Package Manager)](https://github.com/Nona9614/staquia-swift) | 0.1.0 |
+| Go | [github.com/Nona9614/staquia-go](https://pkg.go.dev/github.com/Nona9614/staquia-go) | not tagged yet |
+<!-- stq:end libraries -->
 
 - [Install](#install)
 - [Quick start](#quick-start)
@@ -59,41 +71,49 @@ The package is `nona.staquia` (`import nona.staquia.Staquia;`), and the module `
 Any class with an id and a position string works: implement `Positioned<I>` (its `getId()`, `getPosition()` and `setPosition(String)` are the JavaBeans names, so a JPA entity fits as it is), or pass the functions that read them (see [Lexical list](#lexical-list)).
 
 ```java
+import java.util.List;
 import nona.staquia.*;
 
-public final class TaskRow implements Positioned<Integer> {
-    private final int id;
-    private final String title;
-    private String position = "";
+public class QuickStart {
+    public static final class TaskRow implements Positioned<Integer> {
+        private final int id;
+        private final String title;
+        private String position = "";
 
-    public TaskRow(int id, String title) {
-        this.id = id;
-        this.title = title;
+        public TaskRow(int id, String title) {
+            this.id = id;
+            this.title = title;
+        }
+
+        public Integer getId() { return id; }
+        public String getTitle() { return title; }
+        public String getPosition() { return position; }
+        public void setPosition(String position) { this.position = position; }
     }
 
-    public Integer getId() { return id; }
-    public String getTitle() { return title; }
-    public String getPosition() { return position; }
-    public void setPosition(String position) { this.position = position; }
+    public static void main(String[] args) {
+        LexicalList<Integer, TaskRow> tasks = LexicalList.of(Staquia.alphabet());
+
+        // Every operation returns a Result: an Ok with the value, or an Err with what failed
+        for (var row : List.of(new TaskRow(1, "Write"), new TaskRow(2, "Review"), new TaskRow(3, "Publish"))) {
+            var added = tasks.addLast(row);
+            if (added.isErr()) System.out.println(added.error().message()); // for example a repeated id
+        }
+
+        // Moves "Publish" between "Write" and "Review": only its position changes, save this one row
+        var moved = tasks.move(3, 1, 2);
+        if (moved.isOk())
+            System.out.println(moved.value().value().getTitle() + " is the only row to save");
+        else
+            System.out.println(moved.error().message()); // for example a gap with no room left
+
+        // The list in order: Write, Publish, Review
+        tasks.forEach(item -> System.out.println(item.value().getPosition() + " " + item.value().getTitle()));
+    }
 }
-
-LexicalList<Integer, TaskRow> tasks = LexicalList.of(Staquia.alphabet());
-
-// Every operation returns a Result: an Ok with the value, or an Err with what failed
-for (var row : List.of(new TaskRow(1, "Write"), new TaskRow(2, "Review"), new TaskRow(3, "Publish"))) {
-    var added = tasks.addLast(row);
-    if (added.isErr()) System.out.println(added.error().message()); // for example a repeated id
-}
-
-// Moves "Publish" between "Write" and "Review": only its position changes, save this one row
-var moved = tasks.move(3, 1, 2);
-if (moved instanceof Result.Ok<LexicalItem<Integer, TaskRow>, LexicalError> ok)
-    System.out.println(ok.value().value().getTitle() + " is the only row to save");
-else
-    System.out.println(moved.error().message()); // for example a gap with no room left
 ```
 
-Every new position ends with one random digit, the low noise of the presets (see [Concurrent edits](#concurrent-edits-noise)): `"mmmmm"`, `"mmmmn"` and `"mmmmo"` with a random letter each, and the moved task a position between the first two.
+Run it with `java QuickStart.java` (the jar on the class path). It prints `Publish is the only row to save`, then the three rows in their new order. Every new position ends with one random digit, the low noise of the presets (see [Concurrent edits](#concurrent-edits-noise)): `"mmmmm"`, `"mmmmn"` and `"mmmmo"` with a random letter each, and the moved task a position between the first two.
 
 ## How positions work
 
@@ -212,7 +232,7 @@ var position = stored.isOk() ? stored.value()
 | `moveAfter(id, after)` / `moveBefore(id, before)` | moves to the end, after the last item / to the start, before the first one |
 | `remove(id)` | removes the item and gives its value back |
 | `load(values)` | loads rows already sorted by position (any `Iterable`), verified and not changed |
-| `load(values, true)` | loads untrusted rows and repairs them: sorted, duplicates and invalid positions given new ones |
+| `loadUntrusted(values)` (or `load(values, true)`) | loads untrusted rows and repairs them: sorted, duplicates and invalid positions given new ones |
 | `sort(comparator)` | sorts (stable) and spaces every position again from the start |
 | `rebalance()` | spaces every position again keeping the order |
 | `repair(id)` / `repair(id, reach)` | spaces again only the positions around an item (8 on each side), to retry after its gap is full |
@@ -246,9 +266,20 @@ if (result.isErr() && result.error().kind() == LexicalError.Kind.POSITION) {
 }
 ```
 
+`repair` takes any item next to the full gap: the item before it, or the one after it when the move goes to the top and there is no item before it (`list.repair(after != null ? after : before)`).
+
 ## Storing positions in a database
 
-Store the position in a text column of the preset's `maxLength()` (25), with a binary collation so the database compares it byte by byte, and a unique constraint per list, checked at the end of the transaction:
+<!-- stq:begin database -->
+Store the position in a text column and always read the rows `ORDER BY position`. The database **must compare the positions byte by byte** (a binary collation), otherwise its order won't match the library order: many collations ignore symbols like the `!` zero, or the letter case.
+
+| Database   | Binary collation                                            |
+| ---------- | ----------------------------------------------------------- |
+| PostgreSQL | `COLLATE "C"` or `COLLATE "POSIX"`                          |
+| MySQL      | `utf8mb4_bin`                                               |
+| SQL Server | `Latin1_General_100_BIN2_UTF8` (or any `_BIN2` collation)   |
+| SQLite     | `BINARY` (the default)                                      |
+| MongoDB    | The default string comparison, without a `collation` option |
 
 ```sql
 -- PostgreSQL
@@ -257,9 +288,17 @@ CREATE TABLE tasks (
   list_id  integer NOT NULL,
   title    text NOT NULL,
   position varchar(25) COLLATE "C" NOT NULL,
+  -- One position per list, checked at the end of the transaction
   CONSTRAINT tasks_position UNIQUE (list_id, position) DEFERRABLE INITIALLY DEFERRED
 );
 ```
+
+`varchar(25)` holds every position of the presets. Check the collation once when you create the table: `SELECT collation_name FROM information_schema.columns WHERE table_name = 'tasks' AND column_name = 'position'` must name a binary collation (empty means the database default, which is rarely binary). A wrong collation fails late, at the first position with a `!`: loading the rows returns a `LexicalError.Kind.NOT_ORDERED` error that shows both positions. `load(rows, true)` would hide it and rewrite positions on every load, so fix the collation instead.
+
+Only PostgreSQL can defer the unique check to the end of the transaction. SQLite (drop `COLLATE` and `DEFERRABLE`, keep a plain `UNIQUE (list_id, position)`), MySQL and SQL Server check it row by row or statement by statement, so a `repair` or `rebalance` saved row by row can fail: a new position may still belong to a row saved a moment later. Save those rows in two steps in the same transaction: first `UPDATE tasks SET position = CONCAT(' ', id) WHERE id IN (...)`, then the new positions.
+
+Read the rows `ORDER BY position` into a list with `load(rows)` (a Spring Data `findByListIdOrderByPositionAsc` gives them), and save only the rows each operation returns. A new row has no id until the `INSERT`, so take its position first, `list.tail()` for the end or `list.head()` for the top, and let the database give the id: `INSERT INTO tasks (list_id, title, position) VALUES (...) RETURNING id`. The [Database chapter](https://nona9614.github.io/staquia/#view=database&lang=java) has the tables for SQLite, MySQL and SQL Server, the ORM recipes and how to migrate an integer order column.
+<!-- stq:end database -->
 
 With JPA, the entity implements `Positioned` as it is, and the column replaces an `@OrderColumn` that rewrites every row of the list:
 
@@ -279,16 +318,12 @@ public class TaskEntity implements Positioned<Long> {
 
 JPA's `@UniqueConstraint` can't be deferred: on PostgreSQL leave it out and add the `DEFERRABLE` constraint above in the migration (Flyway or Liquibase).
 
-Only PostgreSQL can defer the unique check to the end of the transaction. SQLite (whose default `BINARY` collation is already right: drop `COLLATE` and `DEFERRABLE`, keep a plain `UNIQUE (list_id, position)`), MySQL and SQL Server check it row by row or statement by statement, so a `repair` or `rebalance` saved row by row can fail: a new position may still belong to a row saved a moment later. Save those rows in two steps in the same transaction: first `UPDATE tasks SET position = CONCAT(' ', id) WHERE id IN (...)`, then the new positions.
-
-Read the rows `ORDER BY position` (a Spring Data `findByListIdOrderByPositionAsc`) into a list with `load(rows)`, and save only the rows each operation returns. The [Database chapter](https://nona9614.github.io/staquia/#view=database&lang=java) has the collations of every database and how to migrate an integer order column.
-
 ## Concurrent edits (noise)
 
 When two clients move an item into the same gap at the same time, both get the **same** position and the unique constraint of the database rejects one of the writes. With noise every new position ends with random digits, so both writes succeed. The default system and the presets have **low** noise; `create` and `fromCharacters` have none unless you pass it:
 
 ```java
-var noisy = Preset.DEFAULT.create(Noise.HIGH);
+var noisy = Staquia.defaults(Noise.HIGH); // or Staquia.alphabet(Noise.OFF), Preset.ASCII.create(Noise.HIGH)...
 System.out.println(noisy.start().unwrap().length()); // 7: N and two random digits
 ```
 
@@ -333,7 +368,7 @@ The logic and the positions are the same; the API follows Java conventions:
 - camelCase and the names of `Deque`: `addLast` / `addFirst` instead of `push` / `unshift`, `remove(id)` instead of `delete`, `find(id)` returns an `Optional`, `get(i)` instead of `at`, `stream()` and `for` instead of `toArray()`, `select(id)` / `deselect()`.
 - `move(id, after, before)` takes `null` for a missing neighbor, and `moveAfter(id, after)` / `moveBefore(id, before)` move to an end.
 - `LexicalItem.previous()` and `next()` are the neighbor items instead of their ids.
-- `load(rows, true)` instead of `set` and `setUntrusted`; `sort(comparator)` is stable; `load`, `sort`, `rebalance` and `repair` return the affected items.
+- `load(rows)` and `loadUntrusted(rows)` (or `load(rows, true)`) instead of `set` and `setUntrusted`; `sort(comparator)` is stable; `load`, `sort`, `rebalance` and `repair` return the affected items.
 - `create` and `fromCharacters` throw a `CreateException` (an `IllegalArgumentException`) for an invalid configuration, like any invalid argument in Java; `tryCreate` and `tryFromCharacters` return the `CreateError` instead. The presets with other lengths are `Preset.ASCII.create(ln, lz, threshold, noise)`.
 - A system is immutable: `deterministic()` and `noisy()` return a system instead of switching the same one. Its configuration is a record, `system.info()`.
 - The errors are records: `OverflowError` is `SystemOverflowError`, and `LexicalError.kind()` is an enum (`LexicalError.Kind.NOT_FOUND`).

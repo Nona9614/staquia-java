@@ -32,7 +32,7 @@ public final class Staquia implements Forger, Spacer, OverflowVerifier, Configur
     /** The deterministic twin of a noisy system, created once (the lists space with it). */
     private volatile Staquia twin;
 
-    private Staquia(ComplexSystem system, boolean deterministic) {
+    Staquia(ComplexSystem system, boolean deterministic) {
         this.system = system;
         this.deterministic = deterministic;
         this.forger = Forgers.of(system, deterministic);
@@ -61,7 +61,7 @@ public final class Staquia implements Forger, Spacer, OverflowVerifier, Configur
 
     /** {@return like {@link #create(char, char, char, int, int, double)}, with random digits at the end} */
     public static Staquia create(char zero, char first, char last, int ln, int lz, double threshold, Noise noise) {
-        return orThrow(tryCreate(zero, first, last, ln, lz, threshold, noise));
+        return StaquiaFactory.orThrow(tryCreate(zero, first, last, ln, lz, threshold, noise));
     }
 
     /**
@@ -71,7 +71,7 @@ public final class Staquia implements Forger, Spacer, OverflowVerifier, Configur
     public static Result<Staquia, CreateError> tryCreate(char zero, char first, char last, int ln, int lz,
             double threshold, Noise noise) {
         var error = Definition.verifyRange(zero, first, last);
-        return error != null ? Result.err(error) : build(new Signature(zero, first, last, ln, null), lz, threshold, noise);
+        return error != null ? Result.err(error) : StaquiaFactory.build(new Signature(zero, first, last, ln, null), lz, threshold, noise);
     }
 
     /**
@@ -93,19 +93,24 @@ public final class Staquia implements Forger, Spacer, OverflowVerifier, Configur
 
     /** {@return like {@link #fromCharacters(String, int, int, double)}, with random digits at the end} */
     public static Staquia fromCharacters(String characters, int ln, int lz, double threshold, Noise noise) {
-        return orThrow(tryFromCharacters(characters, ln, lz, threshold, noise));
+        return StaquiaFactory.orThrow(tryFromCharacters(characters, ln, lz, threshold, noise));
     }
 
     /** {@return like {@link #fromCharacters}, without throwing} */
     public static Result<Staquia, CreateError> tryFromCharacters(String characters, int ln, int lz, double threshold,
             Noise noise) {
         var error = Definition.verifySet(characters);
-        return error != null ? Result.err(error) : build(Definition.setSignature(characters, ln), lz, threshold, noise);
+        return error != null ? Result.err(error) : StaquiaFactory.build(Definition.setSignature(characters, ln), lz, threshold, noise);
     }
 
     /** {@return the {@link Preset#DEFAULT} system, base 1027, with low noise} */
     public static Staquia defaults() {
         return Preset.DEFAULT.create();
+    }
+
+    /** {@return the {@link Preset#DEFAULT} system with this noise} */
+    public static Staquia defaults(Noise noise) {
+        return Preset.DEFAULT.create(noise);
     }
 
     /** {@return the {@link Preset#ALPHABET} system, base 27, with low noise} */
@@ -123,14 +128,29 @@ public final class Staquia implements Forger, Spacer, OverflowVerifier, Configur
         return Preset.ASCII.create();
     }
 
+    /** {@return the {@link Preset#ASCII} system with this noise} */
+    public static Staquia ascii(Noise noise) {
+        return Preset.ASCII.create(noise);
+    }
+
     /** {@return the {@link Preset#URL_SAFE} system, base 64, with low noise} */
     public static Staquia urlSafe() {
         return Preset.URL_SAFE.create();
     }
 
+    /** {@return the {@link Preset#URL_SAFE} system with this noise} */
+    public static Staquia urlSafe(Noise noise) {
+        return Preset.URL_SAFE.create(noise);
+    }
+
     /** {@return the {@link Preset#BASE36} system, base 36, with low noise} */
     public static Staquia base36() {
         return Preset.BASE36.create();
+    }
+
+    /** {@return the {@link Preset#BASE36} system with this noise} */
+    public static Staquia base36(Noise noise) {
+        return Preset.BASE36.create(noise);
     }
 
     /**
@@ -157,17 +177,17 @@ public final class Staquia implements Forger, Spacer, OverflowVerifier, Configur
 
     @Override
     public Result<Position, PositionError> next(Position reference) {
-        return forger.next(required(reference));
+        return forger.next(Position.required(reference));
     }
 
     @Override
     public Result<Position, PositionError> previous(Position reference) {
-        return forger.previous(required(reference));
+        return forger.previous(Position.required(reference));
     }
 
     @Override
     public Result<Position, PositionError> core(Position before, Position after) {
-        return forger.core(required(before), required(after));
+        return forger.core(Position.required(before), Position.required(after));
     }
 
     @Override
@@ -191,7 +211,7 @@ public final class Staquia implements Forger, Spacer, OverflowVerifier, Configur
 
     @Override
     public Optional<List<Position>> spread(Position left, Position right, int count) {
-        var positions = Spreading.spread(system, required(left), required(right), count);
+        var positions = Spreading.spread(system, Position.required(left), Position.required(right), count);
         return Optional.ofNullable(positions).map(List::copyOf);
     }
 
@@ -228,12 +248,12 @@ public final class Staquia implements Forger, Spacer, OverflowVerifier, Configur
 
     @Override
     public boolean hasOverflow(Position position) {
-        return Verifier.hasOverflow(system, required(position));
+        return Verifier.hasOverflow(system, Position.required(position));
     }
 
     @Override
     public boolean isThresholdReached(Position position) {
-        return Verifier.isThresholdReached(system, required(position));
+        return Verifier.isThresholdReached(system, Position.required(position));
     }
 
     /**
@@ -243,7 +263,7 @@ public final class Staquia implements Forger, Spacer, OverflowVerifier, Configur
      * @param position the position to check
      */
     public boolean isCollisionRisk(Position position) {
-        return Jitter.isCollisionRisk(system, required(position));
+        return Jitter.isCollisionRisk(system, Position.required(position));
     }
 
     /**
@@ -252,7 +272,7 @@ public final class Staquia implements Forger, Spacer, OverflowVerifier, Configur
      * @param position the position to check
      */
     public boolean owns(Position position) {
-        return Verifier.owns(system, required(position));
+        return Verifier.owns(system, Position.required(position));
     }
 
     /** {@return the configuration of the system: its characters, lengths, threshold and noise} */
@@ -275,22 +295,5 @@ public final class Staquia implements Forger, Spacer, OverflowVerifier, Configur
     @Override
     public String toString() {
         return "Staquia" + info();
-    }
-
-    private static Result<Staquia, CreateError> build(Signature signature, int lz, double threshold, Noise noise) {
-        Objects.requireNonNull(noise, "noise");
-        return ConfiguredSystem.tryCreate(signature, lz, threshold, noise)
-                .match(system -> Result.ok(new Staquia(system, noise == Noise.OFF)), Result::err);
-    }
-
-    private static Staquia orThrow(Result<Staquia, CreateError> result) {
-        if (result instanceof Result.Ok<Staquia, CreateError> ok) {
-            return ok.value();
-        }
-        throw new CreateException(result.error());
-    }
-
-    private static Position required(Position position) {
-        return Objects.requireNonNull(position, "position");
     }
 }

@@ -178,7 +178,8 @@ public final class LexicalList<I, T> implements ListReader<I, T>, ListEditor<I, 
     /**
      * Moves an item right after {@code after} and right before {@code before}: only its position changes, it is the
      * row to save. Both neighbors must be next to each other once the item leaves its place; an item that is already
-     * there doesn't change.
+     * there doesn't change. Either neighbor may be {@code null}, as they come from a request: only {@code after} moves
+     * it to the end and only {@code before} to the start (like {@link #moveAfter} and {@link #moveBefore}).
      */
     @Override
     public Result<LexicalItem<I, T>, LexicalError> move(I id, I after, I before) {
@@ -203,6 +204,16 @@ public final class LexicalList<I, T> implements ListReader<I, T>, ListEditor<I, 
      */
     public Result<List<LexicalItem<I, T>>, LexicalError> load(Iterable<? extends T> values) {
         return load(values, false);
+    }
+
+    /**
+     * {@return the affected items of replacing the content with these values}, repairing them: the same as
+     * {@code load(values, true)}, named like the {@code set_untrusted} of the other languages.
+     *
+     * @param values the rows, in any order, with empty, invalid or repeated positions
+     */
+    public Result<List<LexicalItem<I, T>>, LexicalError> loadUntrusted(Iterable<? extends T> values) {
+        return load(values, true);
     }
 
     /**

@@ -47,6 +47,11 @@ class PresetsTest {
         presets().forEach(preset -> assertEquals(Noise.LOW, preset.info().noise()));
         assertEquals(Noise.OFF, Staquia.create('!', 'a', 'z', 5, 15, 0.15).info().noise());
         assertEquals(Noise.OFF, Staquia.fromCharacters("0bcdfghjklmnpqrstvwxyz", 3, 8, 0.1).info().noise());
+        for (var system : List.of(Staquia.defaults(Noise.OFF), Staquia.alphabet(Noise.OFF), Staquia.ascii(Noise.OFF),
+                Staquia.urlSafe(Noise.OFF), Staquia.base36(Noise.OFF))) {
+            assertEquals(Noise.OFF, system.info().noise());
+        }
+        assertEquals(Noise.HIGH, Staquia.ascii(Noise.HIGH).info().noise());
     }
 
     @Test

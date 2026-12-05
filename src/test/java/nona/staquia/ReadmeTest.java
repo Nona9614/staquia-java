@@ -56,12 +56,17 @@ class ReadmeTest {
         }
 
         var moved = tasks.move(3, 1, 2);
-        if (moved instanceof Result.Ok<LexicalItem<Integer, TaskRow>, LexicalError> ok)
-            println(ok.value().value().getTitle() + " is the only row to save");
+        if (moved.isOk())
+            println(moved.value().value().getTitle() + " is the only row to save");
         else
             println(moved.error().message());
 
-        assertEquals("Publish is the only row to save", printed());
+        tasks.forEach(item -> println(item.value().getPosition() + " " + item.value().getTitle()));
+
+        var lines = printed().split("\n");
+        assertEquals("Publish is the only row to save", lines[0]);
+        assertEquals(List.of("Write", "Publish", "Review"),
+                List.of(lines).subList(1, 4).stream().map(line -> line.split(" ")[1]).toList());
         assertEquals(List.of(1, 3, 2), tasks.stream().map(LexicalItem::id).toList());
     }
 
@@ -188,7 +193,7 @@ class ReadmeTest {
     @Test
     @DisplayName("readme_noise")
     void noise() {
-        var noisy = Preset.DEFAULT.create(Noise.HIGH);
+        var noisy = Staquia.defaults(Noise.HIGH);
         println(noisy.start().unwrap().length());
         assertEquals("7", printed());
     }
