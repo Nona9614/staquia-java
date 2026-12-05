@@ -91,7 +91,9 @@ public record LexicalError(Kind kind, String message, Object id, PositionError c
     static LexicalError notOrdered(int index, Object previousId, String previous, Object id, String position) {
         return new LexicalError(Kind.NOT_ORDERED, "The positions are not in ascending order (index " + index + ": id "
                 + Texts.show(id) + " " + Texts.show(position) + " is not after id " + Texts.show(previousId) + " "
-                + Texts.show(previous) + "). Load them untrusted, load(values, true), to sort and repair them.", id, null);
+                + Texts.show(previous) + "). Check that the database compares positions byte by byte (Postgres: COLLATE"
+                + " \"C\"); if the rows really are unsorted, load them untrusted, load(values, true), to sort and repair"
+                + " them.", id, null);
     }
 
     /** {@return the {@link #message()}} */

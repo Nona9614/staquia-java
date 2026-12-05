@@ -56,7 +56,8 @@ final class ListLoads {
             for (var i = 1; i < rows.size(); i++) {
                 if (positions[i - 1].compareTo(positions[i]) >= 0) {
                     return Result.err(LexicalError.notOrdered(i, list.id.apply(rows.get(i - 1)),
-                            positions[i - 1].toString(), list.id.apply(rows.get(i)), positions[i].toString()));
+                            list.position.apply(rows.get(i - 1)), list.id.apply(rows.get(i)),
+                            list.position.apply(rows.get(i))));
                 }
             }
         }

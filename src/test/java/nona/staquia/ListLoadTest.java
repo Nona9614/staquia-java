@@ -48,7 +48,11 @@ class ListLoadTest {
     void trustedNotOrdered() {
         var items = create(1, 2);
         var rows = values(new Value(7, "aaaa"), new Value(8, "cccc"), new Value(9, "bbbb"));
-        assertLexicalError(items.load(rows), LexicalError.Kind.NOT_ORDERED);
+        var result = items.load(rows);
+        assertLexicalError(result, LexicalError.Kind.NOT_ORDERED);
+        var message = result.error().message();
+        assertTrue(message.contains("(index 2: id 9 \"bbbb\" is not after id 8 \"cccc\")"), message);
+        assertTrue(message.contains("COLLATE \"C\""), message);
         assertLinks(items, 1, 2);
         assertEquals(List.of("aaaa", "cccc", "bbbb"), rows.stream().map(Value::getPosition).toList());
     }
