@@ -26,7 +26,8 @@ jobs:
           distribution: temurin
           java-version: 25
           cache: maven
-      - run: mvn -B javadoc:javadoc
+      # compile first: the javadoc of a module needs its classes
+      - run: mvn -B compile javadoc:javadoc
       - uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: target/reports/apidocs/
