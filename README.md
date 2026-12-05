@@ -269,13 +269,17 @@ With JPA, the entity implements `Positioned` as it is, and the column replaces a
 public class TaskEntity implements Positioned<Long> {
     @Id @GeneratedValue private Long id;
     @Column(name = "list_id") private long listId;
-    @Column(length = 25, nullable = false) private String position; // COLLATE "C" in the migration
+    @Column(length = 25, nullable = false) private String position; // COLLATE "C" in the migration (PostgreSQL)
 
     public Long getId() { return id; }
     public String getPosition() { return position; }
     public void setPosition(String position) { this.position = position; }
 }
 ```
+
+JPA's `@UniqueConstraint` can't be deferred: on PostgreSQL leave it out and add the `DEFERRABLE` constraint above in the migration (Flyway or Liquibase).
+
+Only PostgreSQL can defer the unique check to the end of the transaction. SQLite (whose default `BINARY` collation is already right: drop `COLLATE` and `DEFERRABLE`, keep a plain `UNIQUE (list_id, position)`), MySQL and SQL Server check it row by row or statement by statement, so a `repair` or `rebalance` saved row by row can fail: a new position may still belong to a row saved a moment later. Save those rows in two steps in the same transaction: first `UPDATE tasks SET position = CONCAT(' ', id) WHERE id IN (...)`, then the new positions.
 
 Read the rows `ORDER BY position` (a Spring Data `findByListIdOrderByPositionAsc`) into a list with `load(rows)`, and save only the rows each operation returns. The [Database chapter](https://nona9614.github.io/staquia/#view=database&lang=java) has the collations of every database and how to migrate an integer order column.
 
