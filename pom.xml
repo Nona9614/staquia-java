@@ -7,7 +7,7 @@
   <!-- Maven Central only accepts a verified namespace: the GitHub account. The Java package is nona.staquia. -->
   <groupId>io.github.nona9614</groupId>
   <artifactId>staquia</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
   <packaging>jar</packaging>
 
   <name>Staquia</name>

@@ -30,7 +30,7 @@ This library is the Java version of Staquia, which exists in seven languages. Fo
 | Rust | [staquia on crates.io](https://crates.io/crates/staquia) | 0.5.0 |
 | Python | [staquia on PyPI](https://pypi.org/project/staquia/) | 0.1.1 |
 | C# | [Staquia on NuGet](https://www.nuget.org/packages/Staquia) | 0.2.0 |
-| Java (this one) | [io.github.nona9614:staquia on Maven Central](https://central.sonatype.com/artifact/io.github.nona9614/staquia) | 0.1.0 |
+| Java (this one) | [io.github.nona9614:staquia on Maven Central](https://central.sonatype.com/artifact/io.github.nona9614/staquia) | 0.2.0 |
 | Swift | [staquia-swift (Swift Package Manager)](https://github.com/Nona9614/staquia-swift) | 0.2.0 |
 | Go | [github.com/Nona9614/staquia-go](https://pkg.go.dev/github.com/Nona9614/staquia-go) | 0.1.0 |
 <!-- stq:end libraries -->
@@ -54,14 +54,14 @@ Maven:
 <dependency>
   <groupId>io.github.nona9614</groupId>
   <artifactId>staquia</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
 </dependency>
 ```
 
 Gradle:
 
 ```kotlin
-implementation("io.github.nona9614:staquia:0.1.0")
+implementation("io.github.nona9614:staquia:0.2.0")
 ```
 
 The package is `nona.staquia` (`import nona.staquia.Staquia;`), and the module `nona.staquia`.

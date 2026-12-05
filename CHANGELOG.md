@@ -2,10 +2,12 @@
 
 Select a version below to view the changelog history:
 
-- [Unreleased](#unreleased)
-- [Staquia 0.1.0](#v010) **Current**
+- [Staquia 0.2.0](#v020) **Current**
+- [Staquia 0.1.0](#v010)
 
-## Unreleased
+## V0.2.0
+
+The same positions as 0.1.0, the JavaScript library 0.8.0, the Rust crate 0.5.0, the Python package 0.1.1, the C# library 0.2.0, the Swift package 0.2.0 and the Go module 0.1.0.
 
 - `Staquia.defaults(Noise)`, `ascii(Noise)`, `urlSafe(Noise)` and `base36(Noise)`, like `alphabet(Noise)`.
 - `list.loadUntrusted(values)`, the same as `load(values, true)`. The javadoc of `move` says either neighbor may be `null`.
