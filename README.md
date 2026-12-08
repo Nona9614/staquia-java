@@ -54,14 +54,14 @@ Maven:
 <dependency>
   <groupId>io.github.nona9614</groupId>
   <artifactId>staquia</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
 </dependency>
 ```
 
 Gradle:
 
 ```kotlin
-implementation("io.github.nona9614:staquia:0.2.0")
+implementation("io.github.nona9614:staquia:0.3.0")
 ```
 
 The package is `nona.staquia` (`import nona.staquia.Staquia;`), and the module `nona.staquia`.
