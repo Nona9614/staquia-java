@@ -2,7 +2,9 @@ package nona.staquia;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * The outcome of an operation that can fail: an {@link Ok} with a value, or an {@link Err} with an error. The library
@@ -16,6 +18,12 @@ import java.util.function.Function;
  * <p>and handle the error: it tells what failed and how to fix it. {@link #expect(String)} is the quick path for what
  * can only fail by a bug (a configuration written by hand). {@link #unwrap()} throws the error without saying why it
  * was not expected: keep it as a last resort, for scripts and tests.</p>
+ *
+ * <p>The helpers follow {@link Optional}: {@link #map map} and {@link #mapErr mapErr} change the value or the error,
+ * {@link #flatMap flatMap} chains an operation that can fail and {@link #or or} recovers from an error,
+ * {@link #orElse orElse} and {@link #orElseGet orElseGet} give a fallback instead of throwing, {@link #isOkAnd isOkAnd}
+ * and {@link #isErrAnd isErrAnd} test a condition, {@link #peek peek} and {@link #peekErr peekErr} read the value or
+ * the error. Each one runs on its own case and passes the other one along.</p>
  *
  * @param <T> the value of a success
  * @param <E> the error of a failure
@@ -166,5 +174,123 @@ public sealed interface Result<T, E> permits Result.Ok, Result.Err {
             return ok.value();
         }
         throw new StaquiaException(String.valueOf(error()), error());
+    }
+
+    /**
+     * Changes the value of an Ok; an Err is passed along.
+     * <pre>{@code var text = system.next(position).map(Position::toString); }</pre>
+     *
+     * @param mapper makes the new value
+     * @param <U>    the new value
+     * @return the result with the new value
+     */
+    default <U> Result<U, E> map(Function<? super T, ? extends U> mapper) {
+        Objects.requireNonNull(mapper, "mapper");
+        return this instanceof Ok<T, E> ok ? new Ok<>(mapper.apply(ok.value())) : new Err<>(error());
+    }
+
+    /**
+     * Changes the error of an Err, like into an error of your app; an Ok is passed along.
+     *
+     * @param mapper makes the new error
+     * @param <F>    the new error
+     * @return the result with the new error
+     */
+    default <F> Result<T, F> mapErr(Function<? super E, ? extends F> mapper) {
+        Objects.requireNonNull(mapper, "mapper");
+        return this instanceof Ok<T, E> ok ? new Ok<>(ok.value()) : new Err<>(mapper.apply(error()));
+    }
+
+    /**
+     * Calls the next operation that can fail with the value of an Ok; an Err is passed along and {@code next} is not
+     * called (Rust's {@code and_then}).
+     * <pre>{@code var second = system.start().flatMap(system::next); // stops at the first error }</pre>
+     *
+     * @param next the next operation
+     * @param <U>  the value of the next operation
+     * @return the result of the next operation, or the error
+     */
+    @SuppressWarnings("unchecked")
+    default <U> Result<U, E> flatMap(Function<? super T, ? extends Result<? extends U, E>> next) {
+        Objects.requireNonNull(next, "next");
+        return this instanceof Ok<T, E> ok
+            ? (Result<U, E>) Objects.requireNonNull(next.apply(ok.value()), "result")
+            : new Err<>(error());
+    }
+
+    /**
+     * Recovers from the error of an Err with an operation that can fail, like {@link Optional#or}; an Ok is passed
+     * along and {@code recover} is not called (Rust's {@code or_else}).
+     *
+     * @param recover the operation that recovers
+     * @param <F>     the error of the recovery
+     * @return the value, or the result of the recovery
+     */
+    @SuppressWarnings("unchecked")
+    default <F> Result<T, F> or(Function<? super E, ? extends Result<? extends T, F>> recover) {
+        Objects.requireNonNull(recover, "recover");
+        return this instanceof Ok<T, E> ok
+            ? new Ok<>(ok.value())
+            : (Result<T, F>) Objects.requireNonNull(recover.apply(error()), "result");
+    }
+
+    /**
+     * {@return the value of an Ok, or the fallback {@code other}, without throwing (Rust's {@code unwrap_or})}
+     */
+    default T orElse(T other) {
+        return this instanceof Ok<T, E> ok ? ok.value() : other;
+    }
+
+    /**
+     * {@return the value of an Ok, or what {@code fallback} makes from the error (Rust's {@code unwrap_or_else})}
+     */
+    default T orElseGet(Function<? super E, ? extends T> fallback) {
+        Objects.requireNonNull(fallback, "fallback");
+        return this instanceof Ok<T, E> ok ? ok.value() : fallback.apply(error());
+    }
+
+    /**
+     * {@return whether the result is an Ok and {@code predicate} is true for its value}
+     */
+    default boolean isOkAnd(Predicate<? super T> predicate) {
+        Objects.requireNonNull(predicate, "predicate");
+        return this instanceof Ok<T, E> ok && predicate.test(ok.value());
+    }
+
+    /**
+     * {@return whether the result is an Err and {@code predicate} is true for its error}
+     * <pre>{@code if (system.next(position).isErrAnd(SystemOverflowError.class::isInstance)) repair(); }</pre>
+     */
+    default boolean isErrAnd(Predicate<? super E> predicate) {
+        Objects.requireNonNull(predicate, "predicate");
+        return this instanceof Err<T, E> err && predicate.test(err.error());
+    }
+
+    /**
+     * Calls {@code action} with the value of an Ok, like to log it (Rust's {@code inspect}).
+     *
+     * @param action reads the value
+     * @return the same result
+     */
+    default Result<T, E> peek(Consumer<? super T> action) {
+        Objects.requireNonNull(action, "action");
+        if (this instanceof Ok<T, E> ok) {
+            action.accept(ok.value());
+        }
+        return this;
+    }
+
+    /**
+     * Calls {@code action} with the error of an Err, like to log it (Rust's {@code inspect_err}).
+     *
+     * @param action reads the error
+     * @return the same result
+     */
+    default Result<T, E> peekErr(Consumer<? super E> action) {
+        Objects.requireNonNull(action, "action");
+        if (this instanceof Err<T, E> err) {
+            action.accept(err.error());
+        }
+        return this;
     }
 }

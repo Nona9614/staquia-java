@@ -221,6 +221,26 @@ var position = stored.isOk() ? stored.value()
 
 `PositionError` is the sealed parent of the position errors, and its `isWarning()` tells the two that still carry a valid position. When a failure can only be a bug in your code, `expect("why it can't fail")` returns the value or throws a `StaquiaException` with your message and the error. `unwrap()` throws without saying why: keep it as a last resort, for scripts and tests.
 
+The helpers follow `Optional`, and each runs on its own case and passes the other one along, so they need no check first:
+
+| Helper | On an `Ok` | On an `Err` | Rust's name |
+| --- | --- | --- | --- |
+| `map(fn)` | changes the value | passes the error along | `map` |
+| `mapErr(fn)` | passes the value along | changes the error, like into one of your app | `map_err` |
+| `flatMap(fn)` | calls the next operation that can fail | passes the error along, `fn` is not called | `and_then` |
+| `or(fn)` | passes the value along | recovers with an operation that can fail | `or_else` |
+| `orElse(other)`, `orElseGet(fn)` | the value | the fallback, without throwing | `unwrap_or`, `unwrap_or_else` |
+| `isOkAnd(fn)`, `isErrAnd(fn)` | `fn(value)`, `false` | `false`, `fn(error)` | `is_ok_and`, `is_err_and` |
+| `peek(fn)`, `peekErr(fn)` | calls `fn` with the value | calls `fn` with the error | `inspect`, `inspect_err` |
+
+```java
+var second = system.start().flatMap(system::next); // stops at the first error
+System.out.println(second.map(Position::toString).orElse("none")); // mmmmn!
+
+var last = system.forge("zzzzz").unwrap();
+System.out.println(system.next(last).isErrAnd(SystemOverflowError.class::isInstance)); // true
+```
+
 ## Lexical list
 
 `LexicalList<I, T>` keeps the order of your values and their positions in sync, as a doubly linked list of items found by their id. Every operation writes the new position into the changed values and returns them: in the usual case only one, the only row to save. When an operation fails, neither the list nor your values change.
@@ -374,7 +394,7 @@ The logic and the positions are the same; the API follows Java conventions:
 - `create` and `fromCharacters` throw a `CreateException` (an `IllegalArgumentException`) for an invalid configuration, like any invalid argument in Java; `tryCreate` and `tryFromCharacters` return the `CreateError` instead. The presets with other lengths are `Preset.ASCII.create(ln, lz, threshold, noise)`.
 - A system is immutable: `deterministic()` and `noisy()` return a system instead of switching the same one. Its configuration is a record, `system.info()`.
 - The errors are records: `OverflowError` is `SystemOverflowError`, and `LexicalError.kind()` is an enum (`LexicalError.Kind.NOT_FOUND`).
-- `Result` is a sealed interface with `Ok` and `Err` records, `match`, `toOptional`, `expect` and `unwrap`.
+- `Result` is a sealed interface with `Ok` and `Err` records, `match`, `toOptional`, `expect`, `unwrap` and helpers named like `Optional`: `flatMap` is JavaScript's `andThen`, `or` its `orElse`, `orElse(other)` its `unwrapOr` and `peek` its `inspect`.
 - `Staquia.noiseSeed(long)` reads the 64 bits as unsigned: pass `Long.parseUnsignedLong("…")` for a seed above `Long.MAX_VALUE`.
 - `position.length()` is the length of the stored string (`"mmmmm!"` is 6); JavaScript's `position.length` is the length measured when the position was created, which doesn't count the zeroes that complete it (5). The checks use that measured length in every language.
 

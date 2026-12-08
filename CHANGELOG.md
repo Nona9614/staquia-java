@@ -2,8 +2,15 @@
 
 Select a version below to view the changelog history:
 
+- [Staquia 0.3.0](#v030) **Not released yet**
 - [Staquia 0.2.0](#v020) **Current**
 - [Staquia 0.1.0](#v010)
+
+## V0.3.0
+
+Not released yet. The same positions as 0.2.0.
+
+- `Result` gets helpers named like `Optional`: `map`, `mapErr`, `flatMap` (Rust's `and_then`), `or` (`or_else`), `orElse(other)` (`unwrap_or`), `orElseGet` (`unwrap_or_else`), `isOkAnd`, `isErrAnd`, `peek` (`inspect`) and `peekErr` (`inspect_err`). The same helpers as the JavaScript library 0.10.0 and the C# library 0.4.0, with Java's names: in Java `orElse` is the fallback value and `Function.andThen` composes functions.
 
 ## V0.2.0
 

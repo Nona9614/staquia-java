@@ -142,6 +142,19 @@ class ReadmeTest {
         assertNotNull(position);
     }
 
+    @Test
+    @DisplayName("readme_result_helpers")
+    void resultHelpers() {
+        var system = Staquia.create('!', 'a', 'z', 5, 15, 0.15);
+        var second = system.start().flatMap(system::next); // stops at the first error
+        println(second.map(Position::toString).orElse("none"));
+
+        var last = system.forge("zzzzz").unwrap();
+        println(system.next(last).isErrAnd(SystemOverflowError.class::isInstance));
+
+        assertEquals("mmmmn!\ntrue", printed());
+    }
+
     record Card(long id, String position) {
     }
 
